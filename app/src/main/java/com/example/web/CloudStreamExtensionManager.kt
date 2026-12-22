@@ -46,13 +46,17 @@ object CloudStreamExtensionManager {
     private const val INSTALLED = "installed"
     private const val MAX_PLUGIN_BYTES = 50L * 1024L * 1024L
     private const val DEFAULT_REPO = "https://raw.githubusercontent.com/recloudstream/extensions/builds/plugins.json"
+    private const val INDONESIAN_REPO = "https://raw.githubusercontent.com/streamcraftlabs/indosub-cloudstream-plugin/builds/repo.json"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun pluginDirectory(context: Context) = File(context.filesDir, "cloudstream/plugins").apply { mkdirs() }
 
     fun repositories(context: Context): List<CloudStreamRepository> {
         val raw = prefs(context).getString(REPOSITORIES, null)
-        if (raw.isNullOrBlank()) return listOf(CloudStreamRepository("CloudStream Official", DEFAULT_REPO))
+        if (raw.isNullOrBlank()) return listOf(
+            CloudStreamRepository("CloudStream Official", DEFAULT_REPO),
+            CloudStreamRepository("IndoSub CloudStream", INDONESIAN_REPO),
+        )
         return runCatching {
             val array = JSONArray(raw)
             (0 until array.length()).mapNotNull { i ->
