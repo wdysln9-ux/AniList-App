@@ -22,6 +22,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -29,6 +32,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.ui.AniListShellScreen
+import com.example.ui.CloudStreamManagerDialog
 import com.example.ui.theme.AniListTheme
 import com.example.web.AniListHaptics
 import com.example.web.AniListPageState
@@ -106,6 +110,7 @@ class MainActivity : ComponentActivity() {
             onHaptic = { kind ->
                 triggerHaptic(kind)
             },
+            onOpenCloudStreamManager = { showCloudStreamManager = true },
             onProgressChanged = { progress ->
                 viewModel.onProgressChanged(progress)
             },
@@ -155,6 +160,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            var showCloudStreamManager by remember { mutableStateOf(false) }
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
             val isBooting = uiState.pageState is AniListPageState.InitialLoading
@@ -205,6 +211,9 @@ class MainActivity : ComponentActivity() {
             }
 
             AniListTheme(syncedTheme = uiState.syncedTheme) {
+                if (showCloudStreamManager) {
+                    CloudStreamManagerDialog(onDismiss = { showCloudStreamManager = false })
+                }
                 AniListShellScreen(
                     uiState = uiState,
                     webViewProvider = { getOrCreateWebView() },
