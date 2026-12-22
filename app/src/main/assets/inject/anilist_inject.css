@@ -940,11 +940,7 @@ html[data-al-theme="pastel"], html[data-al-theme="pastel"] body, body[data-al-th
   box-sizing: border-box;
 }
 
-.footer .al-custom-theme-section {
-  margin: 18px 0 6px 0;
-  padding: 0;
-  border: none;
-}
+
 
 .al-custom-theme-heading {
   font-size: 1.4rem;
@@ -956,12 +952,7 @@ html[data-al-theme="pastel"], html[data-al-theme="pastel"] body, body[data-al-th
   text-align: left;
 }
 
-.footer .al-custom-theme-heading {
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: rgb(var(--color-blue, 61, 180, 242));
-  margin: 0 0 10px 0;
-}
+
 
 .al-custom-group {
   margin-top: 12px;
@@ -988,10 +979,7 @@ html[data-al-theme="pastel"], html[data-al-theme="pastel"] body, body[data-al-th
   width: 100%;
 }
 
-.footer .al-custom-theme-grid {
-  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
-  gap: 10px 8px;
-}
+
 
 .al-custom-tile-wrap {
   display: flex;
@@ -1100,52 +1088,5 @@ html[data-al-theme="pastel"], html[data-al-theme="pastel"] body, body[data-al-th
   transform: translateX(18px);
 }
 
-.al-collapse-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: transparent;
-  border: none;
-  padding: 6px 0;
-  margin: 0 0 8px 0;
-  cursor: pointer;
-  color: rgb(var(--color-blue, 61, 180, 242));
-  font-size: 1.55rem;
-  font-weight: 700;
-  line-height: 1.25;
-  text-align: left;
-  user-select: none;
-  width: 100%;
-}
+/* Custom footer expand/collapse styles removed. */
 
-.al-collapse-chevron {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
-  transform: rotate(90deg);
-}
-
-.al-collapse-toggle[aria-expanded="false"] .al-collapse-chevron {
-  transform: rotate(0deg);
-}
-
-.al-collapse-body {
-  display: block;
-  width: 100%;
-}
-
-.al-collapse-body.al-collapsed {
-  display: none !important;
-}
-
-.al-footer-links-section {
-  width: 100%;
-  margin-top: 12px;
-  padding-top: 8px;
-  border-top: 1px solid var(--al-border-color, rgba(155, 168, 184, 0.14));
-}
-
-.footer .theme-selector.al-theme-collapsed > *:not(.al-collapse-toggle) {
-  display: none !important;
-}
