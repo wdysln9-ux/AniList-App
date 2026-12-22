@@ -40,6 +40,7 @@ data class InstalledCloudStreamPlugin(
 )
 
 object CloudStreamExtensionManager {
+    private val loadedPlugins = java.util.concurrent.ConcurrentHashMap<String, BasePlugin>()
     private const val PREFS = "cloudstream_extension_manager"
     private const val REPOSITORIES = "repositories"
     private const val INSTALLED = "installed"
@@ -174,6 +175,18 @@ object CloudStreamExtensionManager {
             }
         }
 
+    suspend fun loadInstalled(context: Context): List<String> = withContext(Dispatchers.IO) {
+        installed(context).mapNotNull { item ->
+            runCatching {
+                val file = File(item.filePath)
+                require(file.isFile) { "Berkas ekstensi tidak ditemukan." }
+                val manifest = readManifest(file)
+                require(loadPlugin(context, file, manifest)) { "Gagal memuat ${item.name}." }
+                item.name
+            }.getOrNull()
+        }
+    }
+
     fun installed(context: Context): List<InstalledCloudStreamPlugin> {
         val raw = prefs(context).getString(INSTALLED, null) ?: return emptyList()
         return runCatching {
@@ -222,6 +235,7 @@ object CloudStreamExtensionManager {
         }
 
     private fun loadPlugin(context: Context, file: File, manifest: JSONObject): Boolean {
+        loadedPlugins[file.absolutePath]?.let { return true }
         return runCatching {
             val optimized = File(context.codeCacheDir, "cloudstream-dex").apply { mkdirs() }
             val loader = DexClassLoader(file.absolutePath, optimized.absolutePath, null, context.classLoader)
@@ -231,6 +245,7 @@ object CloudStreamExtensionManager {
             plugin.filename = file.absolutePath
             if (plugin is Plugin) plugin.load(context)
             else plugin.load()
+            loadedPlugins[file.absolutePath] = plugin
             true
         }.getOrElse { false }
     }
