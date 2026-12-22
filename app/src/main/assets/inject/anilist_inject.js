@@ -1520,7 +1520,7 @@
     var pages = Math.max(1, Math.ceil(count / 12));
     var start = alWatchState.page * 12;
     var slice = alWatchState.episodes.slice(start, start + 12);
-    var html = '<div class="al-watch-toolbar"><div><strong style="font-size:17px">Tonton</strong><div style="font-size:11px;opacity:.65;margin-top:3px">Episode dari AniZip</div></div><div class="al-watch-actions"><button class="al-watch-action" data-al-watch-action="wrong-title">Judul salah?</button><button class="al-watch-action" data-al-watch-action="sources">Sumber</button><button class="al-watch-action primary" data-al-watch-action="resolve">Auto Resolve</button></div></div>';
+    var html = '<div class="al-watch-toolbar"><div><strong style="font-size:17px">Tonton</strong><div style="font-size:11px;opacity:.65;margin-top:3px">Episode dari AniZip</div></div><div class="al-watch-actions"><button class="al-watch-action" data-al-watch-action="extensions">Kelola ekstensi</button><button class="al-watch-action" data-al-watch-action="wrong-title">Judul salah?</button><button class="al-watch-action" data-al-watch-action="sources">Sumber</button><button class="al-watch-action primary" data-al-watch-action="resolve">Auto Resolve</button></div></div>';
     if (alWatchState.loading) {
       html += '<div class="al-watch-status">Memuat daftar episode…</div>';
     } else if (alWatchState.error) {
@@ -1627,7 +1627,8 @@
         if (!action) return;
         var kind = action.getAttribute('data-al-watch-action');
         if (kind === 'retry') { alWatchLoad(true); return; }
-        if (kind === 'wrong-title') alWatchToast('Pelaporan judul akan dihubungkan setelah bridge provider selesai.');
+        if (kind === 'extensions') { var bridge = getBridge(); if (bridge && typeof bridge.openCloudStreamManager === 'function') bridge.openCloudStreamManager(); else alWatchToast('Pengelola ekstensi belum tersedia.'); }
+        else if (kind === 'wrong-title') alWatchToast('Pelaporan judul akan dihubungkan setelah bridge provider selesai.');
         else if (kind === 'sources') alWatchToast('Pemilihan sumber menunggu runtime CloudStream.');
         else if (kind === 'resolve') alWatchToast('Auto Resolve menunggu runtime CloudStream.');
       });
