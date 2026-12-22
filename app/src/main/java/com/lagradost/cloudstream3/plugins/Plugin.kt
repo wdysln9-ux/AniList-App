@@ -1,6 +1,7 @@
 package com.lagradost.cloudstream3.plugins
 
 import android.content.Context
+import android.content.res.Resources
 
 /**
  * Minimal Android host lifecycle bridge for extensions built against CloudStream's Plugin API.
@@ -12,4 +13,5 @@ abstract class Plugin : BasePlugin() {
     }
 
     var openSettings: ((Context) -> Unit)? = null
+    var resources: Resources? = null
 }
