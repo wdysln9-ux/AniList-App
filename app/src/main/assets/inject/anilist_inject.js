@@ -1203,6 +1203,7 @@
       recolorSpaLoadingBars();
       syncTheme();
       syncRoute();
+      ensureAniWatchTab();
       syncUserState();
       handleScrollAndPull();
     });
@@ -1453,6 +1454,186 @@
     ensureBodyObserver();
     scheduleSync();
   }, { passive: true });
+
+
+  // AniZip-backed watch tab: episode metadata only; playback is handled by the CloudStream bridge.
+  var alWatchState = { animeId: 0, episodes: [], page: 0, loaded: false, loading: false, error: '' };
+  function alWatchToast(message) {
+    var toast = document.getElementById('al-watch-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'al-watch-toast';
+      toast.style.cssText = 'position:fixed;z-index:99999;left:50%;bottom:24px;transform:translateX(-50%);max-width:88vw;padding:11px 15px;border-radius:12px;background:#24242b;color:#fff;font:13px/1.4 Arial,sans-serif;box-shadow:0 5px 24px #0008;display:none;text-align:center';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.style.display = 'block';
+    clearTimeout(toast.__hideTimer);
+    toast.__hideTimer = setTimeout(function () { toast.style.display = 'none'; }, 2400);
+  }
+  function alWatchDate(value) {
+    if (!value) return 'Tanggal belum tersedia';
+    var date = new Date(value.length === 10 ? value + 'T00:00:00' : value);
+    if (isNaN(date.getTime())) return value;
+    try { return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(date); }
+    catch (_) { return value; }
+  }
+  function alWatchTitle(title, number) {
+    if (typeof title === 'string' && title.trim()) return title;
+    if (title && typeof title === 'object') {
+      return title.en || title['x-jat'] || title.ja || title['pt-BR'] || title.ru || 'Episode ' + number;
+    }
+    return 'Episode ' + number;
+  }
+  function alWatchStyles() {
+    if (document.getElementById('al-watch-style')) return;
+    var style = document.createElement('style');
+    style.id = 'al-watch-style';
+    style.textContent = [
+      '.al-watch-tab{border:0!important;background:transparent!important;color:inherit!important;font:inherit!important;cursor:pointer!important;padding:12px 14px!important;border-bottom:2px solid transparent!important;white-space:nowrap!important}',
+      '.al-watch-tab.al-active{color:var(--color-blue,#02a9ff)!important;border-bottom-color:var(--color-blue,#02a9ff)!important}',
+      '#al-watch-panel{margin:18px 0 32px;padding:16px;border-radius:14px;background:var(--color-foreground,rgba(128,128,128,.08));color:var(--color-text,inherit);font:inherit;box-sizing:border-box}',
+      '#al-watch-panel[hidden]{display:none!important}',
+      '.al-watch-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}',
+      '.al-watch-actions{display:flex;gap:8px;flex-wrap:wrap}',
+      '.al-watch-action{border:1px solid var(--color-foreground-grey,rgba(128,128,128,.2));background:var(--color-background,rgba(128,128,128,.1));color:inherit;border-radius:9px;padding:8px 11px;font:600 12px Arial,sans-serif}',
+      '.al-watch-action.primary{background:var(--color-blue,#02a9ff);color:#fff;border-color:transparent}',
+      '.al-watch-pages{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:thin}',
+      '.al-watch-page{flex:0 0 auto;border:1px solid var(--color-foreground-grey,rgba(128,128,128,.2));background:transparent;color:inherit;border-radius:8px;padding:7px 11px;font:600 12px Arial,sans-serif}',
+      '.al-watch-page.al-active{background:var(--color-blue,#02a9ff);color:#fff;border-color:transparent}',
+      '.al-watch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}',
+      '.al-watch-episode{min-width:0;border-radius:11px;overflow:hidden;background:var(--color-foreground-grey,rgba(128,128,128,.09));border:1px solid var(--color-foreground-grey,rgba(128,128,128,.15))}',
+      '.al-watch-thumb{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:rgba(128,128,128,.14)}',
+      '.al-watch-episode-info{padding:9px 10px}',
+      '.al-watch-episode-number{font-size:11px;font-weight:700;opacity:.7;margin-bottom:4px}',
+      '.al-watch-episode-title{font-size:13px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:35px}',
+      '.al-watch-episode-date{font-size:11px;opacity:.65;margin-top:7px}',
+      '.al-watch-status{padding:22px 8px;text-align:center;opacity:.7;font-size:13px}',
+      '@media(max-width:480px){.al-watch-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#al-watch-panel{padding:12px}}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+  function alWatchRender() {
+    var panel = document.getElementById('al-watch-panel');
+    if (!panel) return;
+    var count = alWatchState.episodes.length;
+    var pages = Math.max(1, Math.ceil(count / 12));
+    var start = alWatchState.page * 12;
+    var slice = alWatchState.episodes.slice(start, start + 12);
+    var html = '<div class="al-watch-toolbar"><div><strong style="font-size:17px">Tonton</strong><div style="font-size:11px;opacity:.65;margin-top:3px">Episode dari AniZip</div></div><div class="al-watch-actions"><button class="al-watch-action" data-al-watch-action="wrong-title">Judul salah?</button><button class="al-watch-action" data-al-watch-action="sources">Sumber</button><button class="al-watch-action primary" data-al-watch-action="resolve">Auto Resolve</button></div></div>';
+    if (alWatchState.loading) {
+      html += '<div class="al-watch-status">Memuat daftar episode…</div>';
+    } else if (alWatchState.error) {
+      html += '<div class="al-watch-status">' + alWatchState.error + '</div><div style="text-align:center"><button class="al-watch-action" data-al-watch-action="retry">Coba lagi</button></div>';
+    } else if (!count) {
+      html += '<div class="al-watch-status">Metadata episode belum tersedia di AniZip.</div>';
+    } else {
+      html += '<div class="al-watch-pages">';
+      for (var p = 0; p < pages; p++) {
+        var from = p * 12 + 1, to = Math.min((p + 1) * 12, count);
+        html += '<button class="al-watch-page' + (p === alWatchState.page ? ' al-active' : '') + '" data-al-watch-page="' + p + '">' + from + '–' + to + '</button>';
+      }
+      html += '</div><div class="al-watch-grid">';
+      for (var i = 0; i < slice.length; i++) {
+        var ep = slice[i];
+        var image = ep.image || '';
+        html += '<article class="al-watch-episode"><img class="al-watch-thumb" loading="lazy" src="' + image.replace(/"/g, '&quot;') + '" alt="" onerror="this.style.visibility=\'hidden\'"><div class="al-watch-episode-info"><div class="al-watch-episode-number">Episode ' + ep.number + '</div><div class="al-watch-episode-title">' + String(ep.title).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]); }) + '</div><div class="al-watch-episode-date">' + alWatchDate(ep.airDate) + '</div></div></article>';
+      }
+      html += '</div>';
+    }
+    panel.innerHTML = html;
+  }
+  function alWatchLoad(force) {
+    var match = (window.location.pathname || '').match(/^\/anime\/(\d+)/i);
+    var id = match ? Number(match[1]) : 0;
+    if (!id) return;
+    if (!force && alWatchState.animeId === id && (alWatchState.loading || alWatchState.loaded)) return;
+    alWatchState = { animeId: id, episodes: [], page: 0, loaded: false, loading: true, error: '' };
+    alWatchRender();
+    fetch('https://api.ani.zip/v1/episodes?anilist_id=' + encodeURIComponent(id), { headers: { 'Accept': 'application/json' } })
+      .then(function (response) { if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); })
+      .then(function (data) {
+        var source = data && data.episodes ? data.episodes : {};
+        var list = Object.keys(source).map(function (key) {
+          var item = source[key] || {};
+          var number = Number(item.episodeNumber || item.episode || key);
+          return { number: number, title: alWatchTitle(item.title, number), airDate: item.airDate || item.airDateUtc || item.airdate || '', image: item.image || '' };
+        }).filter(function (item) { return Number.isFinite(item.number) && item.number > 0; }).sort(function (a, b) { return a.number - b.number; });
+        alWatchState.episodes = list;
+        alWatchState.loaded = true;
+        alWatchState.loading = false;
+        alWatchRender();
+      })
+      .catch(function () {
+        alWatchState.loading = false;
+        alWatchState.error = 'Gagal memuat AniZip. Periksa koneksi lalu coba lagi.';
+        alWatchRender();
+      });
+  }
+  function ensureAniWatchTab() {
+    var match = (window.location.pathname || '').match(/^\/anime\/(\d+)/i);
+    if (!match || !document.body) {
+      var oldPanel = document.getElementById('al-watch-panel');
+      if (oldPanel) oldPanel.remove();
+      var oldTab = document.getElementById('al-watch-tab');
+      if (oldTab) oldTab.remove();
+      return;
+    }
+    alWatchStyles();
+    var content = document.querySelector('.media .content') || document.querySelector('.page-content .media') || document.querySelector('#app .media');
+    if (!content) return;
+    var nav = content.querySelector('.nav, .nav-wrap, .media-nav, [role="tablist"]');
+    if (!nav) {
+      nav = document.createElement('div');
+      nav.className = 'al-watch-nav';
+      nav.style.cssText = 'display:flex;align-items:center;border-bottom:1px solid rgba(128,128,128,.18);margin:12px 0';
+      content.insertBefore(nav, content.firstChild);
+    }
+    var tab = document.getElementById('al-watch-tab');
+    if (!tab) {
+      tab = document.createElement('button');
+      tab.id = 'al-watch-tab';
+      tab.type = 'button';
+      tab.className = 'al-watch-tab';
+      tab.textContent = 'Tonton';
+      tab.setAttribute('role', 'tab');
+      nav.appendChild(tab);
+      tab.addEventListener('click', function () {
+        var panel = document.getElementById('al-watch-panel');
+        if (!panel) return;
+        panel.hidden = false;
+        tab.classList.add('al-active');
+        tab.setAttribute('aria-selected', 'true');
+        alWatchLoad(false);
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    } else if (tab.parentElement !== nav) {
+      nav.appendChild(tab);
+    }
+    var panel = document.getElementById('al-watch-panel');
+    if (!panel) {
+      panel = document.createElement('section');
+      panel.id = 'al-watch-panel';
+      panel.hidden = true;
+      content.appendChild(panel);
+      panel.addEventListener('click', function (event) {
+        var pageButton = event.target.closest('[data-al-watch-page]');
+        if (pageButton) {
+          alWatchState.page = Number(pageButton.getAttribute('data-al-watch-page')) || 0;
+          alWatchRender();
+          return;
+        }
+        var action = event.target.closest('[data-al-watch-action]');
+        if (!action) return;
+        var kind = action.getAttribute('data-al-watch-action');
+        if (kind === 'retry') { alWatchLoad(true); return; }
+        if (kind === 'wrong-title') alWatchToast('Pelaporan judul akan dihubungkan setelah bridge provider selesai.');
+        else if (kind === 'sources') alWatchToast('Pemilihan sumber menunggu runtime CloudStream.');
+        else if (kind === 'resolve') alWatchToast('Auto Resolve menunggu runtime CloudStream.');
+      });
+    }
+    if (alWatchState.animeId !== Number(match[1])) alWatchLoad(false);
+  }
 
   ensurePreconnectHints();
   applyCustomThemeDom(activeCustomTheme);
