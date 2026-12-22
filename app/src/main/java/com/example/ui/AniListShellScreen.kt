@@ -110,9 +110,10 @@ fun AniListShellScreen(
     val accentColor = Color(uiState.syncedTheme.primaryArgb)
     val glassColor = Color(uiState.syncedTheme.glassArgb)
     val bgColor = if (isBooting) AniListBootBlack else Color(uiState.syncedTheme.backgroundArgb)
-    val topBarAllowedNow = !isBooting && uiState.showTopBar && uiState.pageState !is AniListPageState.Error
-    val showTopPillNow = topBarAllowedNow && uiState.isTopBarScrollVisible
-    val showBottomPillNow = !isBooting && uiState.isBottomBarShown && uiState.pageState !is AniListPageState.Error
+    // Native AniList website navigation is restored; hide the custom Compose bars.
+    val topBarAllowedNow = false
+    val showTopPillNow = false
+    val showBottomPillNow = false
 
     val density = LocalDensity.current
     val statusTopPx = WindowInsets.statusBars.getTop(density)
