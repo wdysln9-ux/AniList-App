@@ -41,6 +41,7 @@ import com.example.web.AniListWebViewModel
 import com.example.web.AniTab
 import com.example.web.AppIconManager
 import com.example.web.BlobDownloadSaver
+import com.example.web.CloudStreamExtensionManager
 import com.example.web.LinkPolicy
 import kotlinx.coroutines.launch
 
@@ -145,6 +146,9 @@ class MainActivity : ComponentActivity() {
         )
 
         webEngine.warmUp()
+        lifecycleScope.launch {
+            CloudStreamExtensionManager.loadInstalled(this@MainActivity)
+        }
 
         val initialUrl = extractDeepLink(intent) ?: AniListSiteConfig.HOME_URL
         val createdWebView = getOrCreateWebView()
