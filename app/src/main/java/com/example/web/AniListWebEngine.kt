@@ -42,6 +42,7 @@ class AniListJsBridge(
     private val onPullGateChangedCallback: (canPull: Boolean) -> Unit,
     private val onBlobDownloadCallback: (fileName: String, mimeType: String, base64: String) -> Unit,
     private val onHapticCallback: (kind: String) -> Unit,
+    private val onOpenCloudStreamManagerCallback: () -> Unit,
 ) {
     @JavascriptInterface
     fun onThemeChanged(bgHex: String?, surfaceHex: String?, primaryHex: String?, isDark: Boolean) {
@@ -111,6 +112,11 @@ class AniListJsBridge(
     fun haptic(kind: String?) {
         onHapticCallback(kind ?: "tick")
     }
+
+    @JavascriptInterface
+    fun openCloudStreamManager() {
+        onOpenCloudStreamManagerCallback()
+    }
 }
 
 data class BlurPillRect(
@@ -139,6 +145,7 @@ class AniListWebEngine(
     private val onPullGateChanged: (canPull: Boolean) -> Unit,
     private val onBlobDownload: (fileName: String, mimeType: String, base64: String) -> Unit,
     private val onHaptic: (kind: String) -> Unit,
+    private val onOpenCloudStreamManager: () -> Unit,
     private val onProgressChanged: (Int) -> Unit,
     private val onPageStarted: (String?) -> Unit,
     private val onPageVisibleOrFinished: (String?) -> Unit,
@@ -271,6 +278,7 @@ class AniListWebEngine(
             onPullGateChangedCallback = onPullGateChanged,
             onBlobDownloadCallback = onBlobDownload,
             onHapticCallback = { kind -> mainHandler.post { onHaptic(kind) } },
+            onOpenCloudStreamManagerCallback = { mainHandler.post { onOpenCloudStreamManager() } },
         )
         webView.addJavascriptInterface(bridge, AniListSiteConfig.JS_BRIDGE_NAME)
 
