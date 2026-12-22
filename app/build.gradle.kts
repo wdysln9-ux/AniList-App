@@ -39,6 +39,7 @@ android {
 }
 
 dependencies {
+  implementation(libs.cloudstream.library)
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.browser)
