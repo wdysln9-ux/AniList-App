@@ -527,21 +527,15 @@
             selectorBox.nextElementSibling.getAttribute('data-al-custom-col') === '1'
           );
 
-          if (!alreadyInBox && !alreadySibling) {
+          // Keep the injected custom-theme controls out of AniList's footer.
+          // They remain available beside theme selectors elsewhere in the site.
+          if (!isFooter && !alreadyInBox && !alreadySibling) {
             var customSection = buildCustomThemeSection();
-            if (isFooter) {
-              selectorBox.appendChild(customSection);
-            } else {
-              selectorBox.insertAdjacentElement('afterend', customSection);
-            }
-          }
-
-          if (isFooter) {
-            setupCollapsibleThemeSelector(selectorBox);
+            selectorBox.insertAdjacentElement('afterend', customSection);
           }
         }
       }
-      ensureFooterLinksCollapsible();
+      // Keep the original AniList footer links without custom expand/collapse UI.
     } catch (_) {}
   }
 
