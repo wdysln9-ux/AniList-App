@@ -23,7 +23,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
@@ -48,6 +47,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
     private val viewModel: AniListWebViewModel by viewModels()
+    private var showCloudStreamManager by mutableStateOf(false)
 
     private var webView: WebView? = null
     private lateinit var webEngine: AniListWebEngine
@@ -160,7 +160,6 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            var showCloudStreamManager by remember { mutableStateOf(false) }
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
             val isBooting = uiState.pageState is AniListPageState.InitialLoading
